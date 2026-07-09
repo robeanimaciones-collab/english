@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aprende Inglés - Juego</title>
+
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family:Arial, Helvetica, sans-serif;
+    background:linear-gradient(135deg,#74b9ff,#a29bfe);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+#juego{
+    background:white;
+    width:100%;
+    max-width:650px;
+    padding:25px;
+    border-radius:20px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.25);
+    text-align:center;
+}
+
+h1{
+    color:#2d3436;
+    margin-top:0;
+}
+
+.stats{
+    display:flex;
+    justify-content:space-around;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:15px;
+}
+
+.stat{
+    background:#f1f2f6;
+    padding:10px 15px;
+    border-radius:12px;
+    min-width:120px;
+    font-weight:bold;
+}
+
+#barra{
+    width:100%;
+    height:18px;
+    background:#dfe6e9;
+    border-radius:20px;
+    overflow:hidden;
+    margin:15px 0;
+}
+
+#progreso{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#00b894,#55efc4);
+    transition:0.4s;
+}
+
+#pronunciacion{
+    font-size:1.2rem;
+    font-weight:bold;
+    color:#6c5ce7;
+    margin:10px 0;
+}
+
+img{
+    width:100%;
+    max-width:320px;
+    height:220px;
+    object-fit:cover;
+    border-radius:16px;
+    margin:15px 0;
+    box-shadow:0 4px 12px rgba(0,0,0,0.15);
+}
+
+#pregunta{
+    font-size:1.4rem;
+    margin:10px 0 20px;
+    color:#2d3436;
+}
+
+button{
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+button:hover{
+    transform:translateY(-2px);
+}
+
+#sonido{
+    background:#00b894;
+    color:white;
+    padding:12px 18px;
+    font-size:16px;
+    margin-bottom:20px;
+}
+
+.opcion{
+    display:block;
+    width:100%;
+    margin:10px 0;
+    padding:14px;
+    background:#0984e3;
+    color:white;
+    font-size:18px;
+}
+
+.opcion.correcto{
+    background:#00b894 !important;
+}
+
+.opcion.error{
+    background:#d63031 !important;
+}
+
+#info{
+    margin-top:20px;
+    padding:15px;
+    background:#f8f9fa;
+    border-radius:12px;
+    color:#2d3436;
+    line-height:1.5;
+}
+
+#final{
+    display:none;
+}
+
+.lista-fallos{
+    text-align:left;
+    margin-top:15px;
+}
+
+.reiniciar{
+    background:#6c5ce7;
+    color:white;
+    padding:14px 22px;
+    font-size:18px;
+    margin-top:20px;
+}
+
+@media(max-width:600px){
+    .stats{
+        flex-direction:column;
+        align-items:center;
+    }
+
+    #pregunta{
+        font-size:1.2rem;
+    }
+}
+</style>
+</head>
+<body>
+
+<div id="juego">
+
+<div id="pantallaJuego">
+    <h1>🎮 Aprende Inglés</h1>
+
+    <div class="stats">
+        <div class="stat">⭐ Puntos: <span id="puntos">0</span></div>
+        <div class="stat">❤️ Vidas: <span id="vidas">3</span></div>
+        <div class="stat">🏅 Nivel: <span id="nivel">1</span></div>
+    </div>
+
+    <div id="barra">
+        <div id="progreso"></div>
+    </div>
+
+    <div id="pronunciacion"></div>
+
+    <img id="imagen" src="" alt="Imagen">
+
+    <div id="pregunta"></div>
+
+    <button id="sonido" onclick="hablar()">🔊 Escuchar pronunciación</button>
+
+    <div id="opciones"></div>
+
+    <div id="info"></div>
+</div>
+
+<div id="final">
+    <h1>🏆 Juego terminado</h1>
+
+    <h2>Puntos: <span id="puntosFinal"></span></h2>
+    <h2>Nivel alcanzado: <span id="nivelFinal"></span></h2>
+
+    <h3>❌ Palabras que debes practicar</h3>
+    <div class="lista-fallos" id="listaFallos"></div>
+
+    <button class="reiniciar" onclick="reiniciar()">🔄 Jugar de nuevo</button>
+</div>
+
+</div>
+
+<script>
+
+const palabras = [
+
+{
+ingles:"water",
+pron:"uóter",
+espanol:"agua",
+imagen:"https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=600&q=80",
+ejemplo:"I drink water every day.",
+traduccion:"Yo tomo agua todos los días."
+},
+
+{
+ingles:"please",
+pron:"plís",
+espanol:"por favor",
+imagen:"https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Please help me.",
+traduccion:"Por favor ayúdame."
+},
+
+{
+ingles:"and",
+pron:"and",
+espanol:"y",
+imagen:"https://images.unsplash.com/photo-1494256997604-768d1f608cac?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Coffee and milk.",
+traduccion:"Café y leche."
+},
+
+{
+ingles:"coffee",
+pron:"cófi",
+espanol:"café",
+imagen:"https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80",
+ejemplo:"I like coffee.",
+traduccion:"Me gusta el café."
+},
+
+{
+ingles:"with",
+pron:"güiz",
+espanol:"con",
+imagen:"https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Coffee with sugar.",
+traduccion:"Café con azúcar."
+},
+
+{
+ingles:"milk",
+pron:"milk",
+espanol:"leche",
+imagen:"https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=600&q=80",
+ejemplo:"I drink milk.",
+traduccion:"Tomo leche."
+},
+
+{
+ingles:"sugar",
+pron:"shúgar",
+espanol:"azúcar",
+imagen:"https://images.unsplash.com/photo-1589367920969-ab8e050bbb04?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Sugar is sweet.",
+traduccion:"El azúcar es dulce."
+},
+
+{
+ingles:"goodbye / bye",
+pron:"gudbái / bái",
+espanol:"adiós",
+imagen:"https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Goodbye, see you tomorrow.",
+traduccion:"Adiós, nos vemos mañana."
+},
+
+{
+ingles:"tea",
+pron:"tí",
+espanol:"té",
+imagen:"https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Tea is hot.",
+traduccion:"El té está caliente."
+},
+
+{
+ingles:"or",
+pron:"or",
+espanol:"o",
+imagen:"https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Coffee or tea?",
+traduccion:"¿Café o té?"
+},
+
+{
+ingles:"hello / hi",
+pron:"jelóu / jai",
+espanol:"hola",
+imagen:"https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Hello, my friend.",
+traduccion:"Hola, mi amigo."
+},
+
+{
+ingles:"name",
+pron:"néim",
+espanol:"nombre",
+imagen:"https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Your name is Carlos.",
+traduccion:"Tu nombre es Carlos."
+},
+
+{
+ingles:"you",
+pron:"iú",
+espanol:"tú",
+imagen:"https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=600&q=80",
+ejemplo:"You are my friend.",
+traduccion:"Tú eres mi amigo."
+},
+
+{
+ingles:"my",
+pron:"mái",
+espanol:"mi",
+imagen:"https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80",
+ejemplo:"My name is Ana.",
+traduccion:"Mi nombre es Ana."
+},
+
+{
+ingles:"too",
+pron:"tú",
+espanol:"también",
+imagen:"https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=600&q=80",
+ejemplo:"I like tea too.",
+traduccion:"A mí también me gusta el té."
+},
+
+{
+ingles:"thank you",
+pron:"zank iú",
+espanol:"gracias",
+imagen:"https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Thank you for your help.",
+traduccion:"Gracias por tu ayuda."
+},
+
+{
+ingles:"welcome",
+pron:"uélcom",
+espanol:"de nada",
+imagen:"https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=600&q=80",
+ejemplo:"You are welcome.",
+traduccion:"De nada."
+},
+
+{
+ingles:"nice to meet you",
+pron:"náis tu mít iú",
+espanol:"mucho gusto",
+imagen:"https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Nice to meet you, Maria.",
+traduccion:"Mucho gusto, María."
+},
+
+{
+ingles:"What's your name?",
+pron:"uats ior néim",
+espanol:"¿Cómo te llamas?",
+imagen:"https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=600&q=80",
+ejemplo:"What's your name?",
+traduccion:"¿Cómo te llamas?"
+},
+
+{
+ingles:"My name is",
+pron:"mái néim is",
+espanol:"Me llamo",
+imagen:"https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=600&q=80",
+ejemplo:"My name is Luis.",
+traduccion:"Me llamo Luis."
+},
+
+{
+ingles:"London",
+pron:"lóndon",
+espanol:"Londres",
+imagen:"https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=600&q=80",
+ejemplo:"London is in England.",
+traduccion:"Londres está en Inglaterra."
+},
+
+{
+ingles:"France",
+pron:"fráns",
+espanol:"Francia",
+imagen:"https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=600&q=80",
+ejemplo:"France is beautiful.",
+traduccion:"Francia es hermosa."
+},
+
+{
+ingles:"Brazil",
+pron:"brazíl",
+espanol:"Brasil",
+imagen:"https://images.unsplash.com/photo-1483729558449-99ef09a8c325?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Brazil is very big.",
+traduccion:"Brasil es muy grande."
+},
+
+{
+ingles:"Mexico",
+pron:"méksicou",
+espanol:"México",
+imagen:"https://images.unsplash.com/photo-1518105779142-d975f22f1b0a?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Mexico is my country.",
+traduccion:"México es mi país."
+},
+
+{
+ingles:"Japan",
+pron:"yapán",
+espanol:"Japón",
+imagen:"https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=600&q=80",
+ejemplo:"Japan is in Asia.",
+traduccion:"Japón está en Asia."
+},
+
+{
+ingles:"I am from Mexico.",
+pron:"ai am from méksicou",
+espanol:"Soy de México.",
+imagen:"https://images.unsplash.com/photo-1518105779142-d975f22f1b0a?auto=format&fit=crop&w=600&q=80",
+ejemplo:"I am from Mexico.",
+traduccion:"Soy de México."
+}
+
+];
+
+let disponibles = [];
+let fallos = [];
+let actual = null;
+let puntos = 0;
+let vidas = 3;
+let nivel = 1;
+let respondido = 0;
+
+function iniciar(){
+    disponibles = [...palabras];
+    fallos = [];
+    puntos = 0;
+    vidas = 3;
+    nivel = 1;
+    respondido = 0;
+
+    actualizar();
+    nuevaPregunta();
+}
+
+function nuevaPregunta(){
+
+    if(disponibles.length === 0){
+        finalJuego();
+        return;
+    }
+
+    const pos = Math.floor(Math.random()*disponibles.length);
+    actual = disponibles[pos];
+    disponibles.splice(pos,1);
+
+    document.getElementById("pronunciacion").textContent = "Pronunciación: "+actual.pron;
+    document.getElementById("imagen").src = actual.imagen;
+
+    document.getElementById("pregunta").innerHTML =
+        '¿Qué significa <b>'+actual.ingles+'</b>?';
+
+    document.getElementById("info").innerHTML =
+        '<b>Ejemplo:</b><br>'+actual.ejemplo+'<br><br><b>Traducción:</b><br>'+actual.traduccion;
+
+    let opciones = [actual.espanol];
+
+    while(opciones.length < 4){
+        const random = palabras[Math.floor(Math.random()*palabras.length)].espanol;
+        if(!opciones.includes(random)){
+            opciones.push(random);
+        }
+    }
+
+    opciones.sort(()=>Math.random()-0.5);
+
+    const cont = document.getElementById("opciones");
+    cont.innerHTML = "";
+
+    opciones.forEach(op => {
+
+        const boton = document.createElement("button");
+        boton.className = "opcion";
+        boton.textContent = op;
+
+        boton.onclick = () => responder(op, boton);
+
+        cont.appendChild(boton);
+
+    });
+}
+
+function responder(opcion, boton){
+
+    const botones = document.querySelectorAll(".opcion");
+    botones.forEach(b => b.disabled = true);
+
+    if(opcion === actual.espanol){
+
+        boton.classList.add("correcto");
+        puntos += 10;
+
+        if(puntos > 0 && puntos % 50 === 0){
+            nivel++;
+        }
+
+    }else{
+
+        boton.classList.add("error");
+        vidas--;
+
+        fallos.push(actual);
+
+        botones.forEach(b => {
+            if(b.textContent === actual.espanol){
+                b.classList.add("correcto");
+            }
+        });
+    }
+
+    respondido++;
+    actualizar();
+
+    setTimeout(() => {
+        if(vidas <= 0){
+            finalJuego();
+        }else{
+            nuevaPregunta();
+        }
+    }, 1200);
+}
+
+function hablar(){
+    if(!actual) return;
+
+    const voz = new SpeechSynthesisUtterance(actual.ingles);
+    voz.lang = "en-US";
+    voz.rate = 0.9;
+    speechSynthesis.speak(voz);
+}
+
+function actualizar(){
+
+    document.getElementById("puntos").textContent = puntos;
+    document.getElementById("vidas").textContent = vidas;
+    document.getElementById("nivel").textContent = nivel;
+
+    const progreso = (respondido / palabras.length) * 100;
+    document.getElementById("progreso").style.width = progreso + "%";
+}
+
+function finalJuego(){
+
+    document.getElementById("pantallaJuego").style.display = "none";
+    document.getElementById("final").style.display = "block";
+
+    document.getElementById("puntosFinal").textContent = puntos;
+    document.getElementById("nivelFinal").textContent = nivel;
+
+    const lista = document.getElementById("listaFallos");
+
+    if(fallos.length === 0){
+
+        lista.innerHTML = "🎉 ¡Perfecto! No fallaste ninguna palabra.";
+
+    }else{
+
+        let html = "<ul>";
+
+        fallos.forEach(p => {
+            html += "<li><b>"+p.ingles+"</b> = "+p.espanol+"</li>";
+        });
+
+        html += "</ul>";
+
+        lista.innerHTML = html;
+    }
+}
+
+function reiniciar(){
+
+    document.getElementById("pantallaJuego").style.display = "block";
+    document.getElementById("final").style.display = "none";
+
+    iniciar();
+}
+
+iniciar();
+
+</script>
+
+</body>
+</html>
